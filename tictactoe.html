@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .info {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-gap: 10px;
+            margin: 30px auto;
+            justify-content: center;
+        }
+
+        .cell {
+            width: 120px;
+            height: 120px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 10px;
+            font-size: 3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #333;
+        }
+
+        .cell:hover:not(:disabled) {
+            background: #e0e0e0;
+            transform: scale(1.05);
+        }
+
+        .cell:disabled {
+            cursor: not-allowed;
+        }
+
+        .cell.x {
+            color: #667eea;
+        }
+
+        .cell.o {
+            color: #f093fb;
+        }
+
+        .status {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 20px 0;
+            min-height: 40px;
+            color: #333;
+        }
+
+        .status.win {
+            color: #4caf50;
+        }
+
+        .status.lose {
+            color: #f44336;
+        }
+
+        .status.draw {
+            color: #ff9800;
+        }
+
+        button.reset {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        button.reset:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Tic-Tac-Toe</h1>
+        <div class="info">You are <span style="color: #667eea; font-weight: bold;">X</span> • Computer is <span style="color: #f093fb; font-weight: bold;">O</span></div>
+        <div class="status" id="status">Your turn!</div>
+        <div class="board" id="board"></div>
+        <button class="reset" id="reset">New Game</button>
+    </div>
+
+    <script>
+        const board = document.getElementById('board');
+        const status = document.getElementById('status');
+        const resetBtn = document.getElementById('reset');
+        
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];
+        let gameActive = true;
+        const PLAYER = 'X';
+        const COMPUTER = 'O';
+
+        // Winning combinations
+        const winPatterns = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+            [0, 4, 8], [2, 4, 6]              // diagonals
+        ];
+
+        // Create board cells
+        for (let i = 0; i < 9; i++) {
+            const cell = document.createElement('button');
+            cell.className = 'cell';
+            cell.dataset.index = i;
+            cell.addEventListener('click', handleCellClick);
+            board.appendChild(cell);
+        }
+
+        function handleCellClick(e) {
+            const index = e.target.dataset.index;
+            
+            if (!gameActive || gameBoard[index] !== '') return;
+            
+            // Player move
+            makeMove(index, PLAYER);
+            
+            if (!gameActive) return;
+            
+            // Computer move with slight delay
+            status.textContent = 'Computer thinking...';
+            setTimeout(() => {
+                if (gameActive) {
+                    computerMove();
+                }
+            }, 500);
+        }
+
+        function makeMove(index, player) {
+            gameBoard[index] = player;
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            cell.textContent = player;
+            cell.classList.add(player.toLowerCase());
+            cell.disabled = true;
+            
+            checkResult();
+        }
+
+        function computerMove() {
+            // Try to win
+            let move = findBestMove(COMPUTER);
+            if (move !== -1) {
+                makeMove(move, COMPUTER);
+                return;
+            }
+            
+            // Block player from winning
+            move = findBestMove(PLAYER);
+            if (move !== -1) {
+                makeMove(move, COMPUTER);
+                return;
+            }
+            
+            // Take center if available
+            if (gameBoard[4] === '') {
+                makeMove(4, COMPUTER);
+                return;
+            }
+            
+            // Take a corner
+            const corners = [0, 2, 6, 8];
+            const availableCorners = corners.filter(i => gameBoard[i] === '');
+            if (availableCorners.length > 0) {
+                const randomCorner = availableCorners[Math.floor(Math.random() * availableCorners.length)];
+                makeMove(randomCorner, COMPUTER);
+                return;
+            }
+            
+            // Take any available spot
+            const available = gameBoard.map((val, idx) => val === '' ? idx : null).filter(val => val !== null);
+            if (available.length > 0) {
+                makeMove(available[Math.floor(Math.random() * available.length)], COMPUTER);
+            }
+        }
+
+        function findBestMove(player) {
+            for (let pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                const values = [gameBoard[a], gameBoard[b], gameBoard[c]];
+                
+                // Check if two positions have the player's mark and one is empty
+                if (values.filter(v => v === player).length === 2 && values.includes('')) {
+                    if (gameBoard[a] === '') return a;
+                    if (gameBoard[b] === '') return b;
+                    if (gameBoard[c] === '') return c;
+                }
+            }
+            return -1;
+        }
+
+        function checkResult() {
+            let winner = null;
+            
+            for (let pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                    winner = gameBoard[a];
+                    break;
+                }
+            }
+            
+            if (winner) {
+                gameActive = false;
+                if (winner === PLAYER) {
+                    status.textContent = '🎉 You win!';
+                    status.className = 'status win';
+                } else {
+                    status.textContent = '💻 Computer wins!';
+                    status.className = 'status lose';
+                }
+                disableAllCells();
+                return;
+            }
+            
+            if (!gameBoard.includes('')) {
+                gameActive = false;
+                status.textContent = '🤝 It\'s a draw!';
+                status.className = 'status draw';
+                return;
+            }
+            
+            status.textContent = gameActive ? 'Your turn!' : '';
+            status.className = 'status';
+        }
+
+        function disableAllCells() {
+            document.querySelectorAll('.cell').forEach(cell => cell.disabled = true);
+        }
+
+        function resetGame() {
+            gameBoard = ['', '', '', '', '', '', '', '', ''];
+            gameActive = true;
+            status.textContent = 'Your turn!';
+            status.className = 'status';
+            
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.textContent = '';
+                cell.disabled = false;
+                cell.classList.remove('x', 'o');
+            });
+        }
+
+        resetBtn.addEventListener('click', resetGame);
+    </script>
+</body>
+</html>
